@@ -1,0 +1,45 @@
+/* ==========================================================================
+   responsive.css — additions for the standalone version and small-screen
+   refinements. style.css holds the core design system (mobile-first).
+   ========================================================================== */
+
+/* Safety net: if scripts stall, revealed content still appears after 3s */
+.js [data-reveal]:not(.is-in) { animation: reveal-safety 1ms 3s forwards; }
+@keyframes reveal-safety { to { opacity: 1; transform: none; } }
+
+.loading { min-height: 60vh; display: grid; place-items: center; }
+.wordmark__logo { display: block; height: 28px; width: auto; max-width: 160px; object-fit: contain; }
+.hero-clip button, .featured__media button, .tile__btn { padding: 0; }
+.work__empty { margin-top: 8px; }
+.about__skills { color: var(--fg-2); font-size: .9375rem; }
+
+/* Showreel section */
+.showreel__frame { width: 100%; max-width: 1100px; }
+.showreel__video { display: block; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 2px; object-fit: cover; }
+
+/* Preview / this-browser notice */
+.site-note {
+  position: fixed; left: 50%; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 70; transform: translateX(-50%);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; padding: 10px 16px; width: max-content; max-width: calc(100vw - 32px);
+  background: var(--gold); color: var(--bg); border-radius: 2px; font-size: .8125rem; font-weight: 500;
+}
+.site-note a { text-decoration: underline; text-underline-offset: 3px; }
+.site-note button { color: inherit; font-size: .875rem; padding: 4px; }
+.site-note--quiet { background: var(--raised); color: var(--fg-2); border: 1px solid var(--line-2); font-weight: 400; }
+.site-note--quiet a { color: var(--fg); }
+@media (max-width: 899px) { .site-note { bottom: calc(72px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Field errors live in the DOM permanently; hide them when empty */
+.field__err:empty { display: none; }
+
+/* Small phones */
+@media (max-width: 380px) {
+  .display { font-size: 2.75rem; }
+  .btn { padding: 0 18px; }
+  .filters { gap: 18px; }
+}
+
+/* Large screens: keep the showreel frame balanced */
+@media (min-width: 1200px) {
+  .showreel__frame { margin-left: 0; }
+}

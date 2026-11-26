@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dashboard · Mahfuz Alam</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#111113">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/admin.css">
+  <script src="js/storage.js"></script>
+  <script>if (!window.AppStorage.auth.isLoggedIn()) location.replace('login.html')</script>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Dashboard menu">
+      <a class="brand" href="#overview">Mahfuz Alam<small>Dashboard</small></a>
+      <nav data-nav></nav>
+      <div class="sidebar__foot">
+        <a href="index.html" target="_blank" rel="noopener">View website ↗</a>
+        <a href="index.html?preview=1" target="_blank" rel="noopener">Preview with drafts ↗</a>
+        <button type="button" data-logout>Log out</button>
+      </div>
+    </aside>
+    <div class="scrim" data-scrim hidden></div>
+
+    <div style="min-width:0">
+      <header class="topbar">
+        <button class="topbar__menu" type="button" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-menu><span></span></button>
+        <span class="tiny" data-storage></span>
+        <div class="topbar__right">
+          <a class="btn btn--sm" href="index.html" target="_blank" rel="noopener">View site ↗</a>
+          <a class="btn btn--sm btn--gold" href="#publish">Export for publishing</a>
+        </div>
+      </header>
+      <main class="content" id="view" tabindex="-1"><p class="muted">Loading…</p></main>
+    </div>
+  </div>
+
+  <div class="toasts" role="status" aria-live="polite" data-toasts></div>
+
+  <script src="data/site-data.js"></script>
+  <script src="js/zip.js"></script>
+  <script src="js/database.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

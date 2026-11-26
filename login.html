@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Log in · Dashboard</title>
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#111113">
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <main class="auth">
+    <div class="auth__card">
+      <div>
+        <p class="label" style="margin-bottom:12px">Mahfuz Alam · Dashboard</p>
+        <h1 class="h1" data-title>Log in</h1>
+        <p class="small" data-intro></p>
+      </div>
+
+      <!-- Login -->
+      <form class="stack" data-login hidden novalidate>
+        <div class="field">
+          <label for="pw">Password</label>
+          <input id="pw" type="password" autocomplete="current-password" required>
+        </div>
+        <p class="field-err" data-login-err role="alert"></p>
+        <button class="btn btn--gold" type="submit">Log in</button>
+        <button class="btn btn--ghost" type="button" data-forgot>Forgot your password?</button>
+      </form>
+
+      <!-- First run: create a password -->
+      <form class="stack" data-setup hidden novalidate>
+        <div class="field">
+          <label for="new1">Choose a password</label>
+          <input id="new1" type="password" autocomplete="new-password" minlength="8" required>
+          <p class="help">At least 8 characters.</p>
+        </div>
+        <div class="field">
+          <label for="new2">Repeat it</label>
+          <input id="new2" type="password" autocomplete="new-password" required>
+        </div>
+        <p class="field-err" data-setup-err role="alert"></p>
+        <button class="btn btn--gold" type="submit">Create password &amp; open dashboard</button>
+      </form>
+
+      <!-- Forgot password -->
+      <form class="stack" data-reset hidden novalidate>
+        <p class="small">This standalone version can't email you a reset link. You can remove the login instead; your website content, projects and uploads are <strong>not</strong> deleted. Then you'll choose a new password.</p>
+        <div class="field">
+          <label for="confirm">Type RESET to confirm</label>
+          <input id="confirm" type="text" autocomplete="off" required>
+        </div>
+        <p class="field-err" data-reset-err role="alert"></p>
+        <button class="btn btn--danger" type="submit">Remove login</button>
+        <button class="btn btn--ghost" type="button" data-back>Back to login</button>
+      </form>
+
+      <p class="auth__note">
+        <strong>About this login:</strong> it keeps casual visitors out of the dashboard on this computer, but it runs entirely in the browser, so it is not real security. Anyone with access to these files or this browser can get around it. Before putting the dashboard online publicly, follow “Going live securely” in README.md.
+      </p>
+      <a class="small" href="index.html" style="text-decoration:none">← Back to the website</a>
+    </div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script>
+  (function () {
+    const auth = window.AppStorage.auth
+    const $ = s => document.querySelector(s)
+    const show = which => {
+      for (const k of ['login', 'setup', 'reset']) $(`[data-${k}]`).hidden = k !== which
+      $('[data-title]').textContent = which === 'setup' ? 'Create your password' : which === 'reset' ? 'Reset login' : 'Log in'
+      $('[data-intro]').textContent = which === 'setup' ? 'First time here. Choose the password you will use to open the dashboard in this browser.' : ''
+      const first = $(`[data-${which}] input`); first && first.focus()
+    }
+    if (auth.isLoggedIn()) return location.replace('admin.html')
+    show(auth.hasPassword() ? 'login' : 'setup')
+
+    $('[data-login]').addEventListener('submit', async e => {
+      e.preventDefault()
+      const btn = e.target.querySelector('[type=submit]'); btn.disabled = true
+      try {
+        const ok = await auth.login($('#pw').value)
+        if (ok) location.replace('admin.html')
+        else { $('[data-login-err]').textContent = 'That password is incorrect.'; $('#pw').setAttribute('aria-invalid', 'true'); $('#pw').select() }
+      } catch (err) { $('[data-login-err]').textContent = err.message }
+      btn.disabled = false
+    })
+
+    $('[data-setup]').addEventListener('submit', async e => {
+      e.preventDefault()
+      const a = $('#new1').value, b = $('#new2').value, err = $('[data-setup-err]')
+      if (a.length < 8) return (err.textContent = 'Use at least 8 characters.')
+      if (a !== b) return (err.textContent = 'The two passwords do not match.')
+      try { await auth.setPassword(a); location.replace('admin.html') } catch (x) { err.textContent = x.message }
+    })
+
+    $('[data-forgot]').addEventListener('click', () => show('reset'))
+    $('[data-back]').addEventListener('click', () => show('login'))
+    $('[data-reset]').addEventListener('submit', e => {
+      e.preventDefault()
+      if ($('#confirm').value.trim() !== 'RESET') return ($('[data-reset-err]').textContent = 'Type RESET in capital letters to confirm.')
+      auth.resetLogin()
+      show('setup')
+    })
+  })()
+  </script>
+</body>
+</html>
