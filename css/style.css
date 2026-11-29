@@ -594,3 +594,15 @@ html.lenis, html.lenis body { height: auto; }
   .js [data-reveal] { transform: none; }
   .hero-clip { transform: none; }
 }
+
+/* Single hero video: use the available space without changing multi-clip layouts. */
+.hero__clips:has(> .hero-clip:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  max-width: 560px;
+}
+@media (min-width: 1024px) {
+  .hero__clips:has(> .hero-clip:only-child) {
+    justify-self: end;
+  }
+}
