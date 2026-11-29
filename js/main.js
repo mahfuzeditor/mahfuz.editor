@@ -195,7 +195,7 @@
     hero() {
       const c = doc.hero
       const list = visibleProjects()
-      const heroList = (list.filter(p => p.showInHero).length ? list.filter(p => p.showInHero) : list).slice(0, 3)
+      const heroList = list.filter(p => p.showInHero).slice(0, 1)
       const parts = (c.headline || '').split(/(?<=\.)\s+/)
       const clips = h('div', { class: 'hero__clips' }, heroList.map((p, i) => {
         const box = mediaBox(p, { eager: i === 0 })
@@ -236,82 +236,79 @@
 
     work(tc) {
       const c = doc.work
-      const all = visibleProjects()
-      const sec = h('section', { class: 'section work', id: 'work', 'aria-labelledby': 'work-title' })
-      const wrap = h('div', { class: 'container' })
-      sec.append(wrap)
-      if (!all.length) {
-        wrap.append(head(tc, c.eyebrow, c.title, 'work-title', c.description), h('p', { class: 'body work__empty' }, c.emptyText))
-        return sec
+      const all = visibleProjects().filter(p => !p.showInHero)
+      const isLong = p => {
+        const category = `${p.category || ''} ${catName(p.category)}`.toLowerCase().replace(/[-_]/g, ' ')
+        if (/long\s*form/.test(category)) return true
+        if (/short\s*form/.test(category)) return false
+        return p.aspect === '16:9'
       }
-      const cats = (doc.categories || []).filter(cat => all.some(p => p.category === cat.id))
-      const filters = h('div', { class: 'filters', role: 'group', 'aria-label': 'Filter projects', ...reveal(160) })
-      const ind = h('span', { class: 'filters__ind', 'aria-hidden': 'true' })
-      const headEl = head(tc, c.eyebrow, c.title, 'work-title', c.description)
-      headEl.classList.add('section-head--split')
-      const left = h('div'); left.append(...headEl.childNodes); headEl.append(left)
-      if (cats.length > 1) headEl.append(filters)
-      const featured = h('article', { class: 'featured', 'aria-live': 'polite' })
-      const grid = h('ul', { class: 'grid', 'aria-label': 'Projects' })
-      wrap.append(headEl, featured, grid,
-        c.ctaText && h('p', { class: 'work__cta', ...reveal() }, c.ctaText, ' ', h('a', { class: 'link', ...linkAttrs(c.ctaHref) }, h('span', { class: 'u' }, c.ctaLabel), ' ', h('span', { 'aria-hidden': 'true' }, '→'))))
-
-      let filter = 'all'
-      const draw = instant => {
-        const list = filter === 'all' ? all : all.filter(p => p.category === filter)
-        const f = list.find(p => p.featured) || list[0]
-        const ordered = f ? [f, ...list.filter(p => p !== f)] : []
-        featured.replaceChildren()
-        grid.replaceChildren()
-        if (!f) return
-        const fBox = mediaBox(f)
-        const fBtn = h('button', { type: 'button', 'aria-label': `Play ${f.title}`, onclick: e => Player.open(ordered, 0, e.currentTarget) }, fBox)
-        bindHover(fBox, fBtn)
-        featured.append(
-          h('div', { class: 'featured__media' }, fBtn),
-          h('div', { class: 'featured__info' },
-            h('p', { class: 'label' }, `Featured · 01 / ${pad(ordered.length)}`),
-            h('h3', { class: 'featured__title' }, f.title),
-            f.description && h('p', { class: 'body' }, f.description),
-            h('p', { class: 'meta' }, metaLine(f)),
-            h('button', { type: 'button', class: 'link', onclick: e => Player.open(ordered, 0, e.currentTarget) }, h('span', { class: 'u' }, 'Watch full edit'), ' ', h('span', { 'aria-hidden': 'true' }, '▶'))))
-        ordered.slice(1).forEach((p, i) => {
+      const sec = h('section', { class: 'section work showcase', id: 'work', 'aria-labelledby': 'work-title' })
+      const wrap = h('div', { class: 'container' }); sec.append(wrap)
+      const groups = [
+        { kind: 'short', title: c.shortTitle || 'Short Form *Editing.*', label: 'Short Form Editing', list: all.filter(p => !isLong(p)) },
+        { kind: 'long', title: c.longTitle || 'Long Form *Editing.*', label: 'Long Form Editing', list: all.filter(isLong) },
+      ]
+      groups.forEach(({ kind, title, label, list }, index) => {
+        const headingId = index ? 'long-work-title' : 'work-title'
+        const block = h('section', { class: `showcase__group showcase__group--${kind}`, 'aria-labelledby': headingId })
+        block.append(head(tc + (index ? 'B' : 'A'), label, title, headingId, index ? null : c.description))
+        wrap.append(block)
+        if (!list.length) { block.append(h('p', { class: 'meta showcase__empty' }, c.emptyText || 'New projects coming soon.')); return }
+        const viewport = h('div', { class: 'showcase__viewport', tabindex: '0', 'aria-label': `${label} videos` })
+        const track = h('div', { class: 'showcase__track' })
+        viewport.append(track)
+        const makeGroup = duplicate => h('ul', { class: 'showcase__items', 'aria-hidden': duplicate ? 'true' : null }, list.map((p, i) => {
           const box = mediaBox(p)
           box.append(h('span', { class: 'tile__play', 'aria-hidden': 'true' }, '▶ Play'))
-          const li = h('li', { class: 'tile', ...reveal((i % 4) * 80) })
-          if (instant) li.classList.add('is-in')
-          const btn = h('button', { class: 'tile__btn', type: 'button', 'aria-label': `Play ${p.title}`, onclick: e => Player.open(ordered, i + 1, e.currentTarget) },
+          const li = h('li', { class: 'tile showcase__tile' })
+          const btn = h('button', { class: 'tile__btn', type: 'button', tabindex: duplicate ? '-1' : null, 'aria-label': `Play ${p.title}`, onclick: e => Player.open(list, i, e.currentTarget) },
             box, h('p', { class: 'tile__title' }, p.title), h('p', { class: 'meta tile__meta' }, metaLine(p)))
-          bindHover(box, btn, on => { li.classList.toggle('is-active', on); grid.classList.toggle('is-hovering', on) })
-          li.append(btn)
-          grid.append(li)
-        })
-        observeReveal()
-      }
-      const moveInd = () => {
-        const a = $('.filter[aria-pressed="true"]', filters)
-        if (!a) return
-        ind.style.width = a.offsetWidth + 'px'
-        ind.style.transform = `translateX(${a.offsetLeft}px)`
-      }
-      ;[{ id: 'all', name: c.allLabel || 'All' }, ...cats].forEach(cat => {
-        filters.append(h('button', {
-          type: 'button', class: 'filter', 'aria-pressed': cat.id === 'all' ? 'true' : 'false',
-          onclick: e => {
-            if (filter === cat.id) return
-            filter = cat.id
-            const btn = e.currentTarget
-            $('.filter', filters).forEach(b => b.setAttribute('aria-pressed', String(b === btn)))
-            moveInd()
-            featured.classList.add('is-fading'); grid.classList.add('is-fading')
-            setTimeout(() => { draw(true); featured.classList.remove('is-fading'); grid.classList.remove('is-fading') }, reduced() ? 0 : 240)
-          },
-        }, cat.name))
+          if (!duplicate) bindHover(box, btn, on => li.classList.toggle('is-active', on))
+          li.append(btn); return li
+        }))
+        const original = makeGroup(false), copy = makeGroup(true)
+        copy.hidden = true; track.append(original, copy)
+        let visible = false, hovered = false, paused = false, overflow = false, previous = 0, position = 0, userUntil = 0
+        const back = h('button', { type: 'button', class: 'showcase__control', 'aria-label': 'Previous videos' }, '←')
+        const next = h('button', { type: 'button', class: 'showcase__control', 'aria-label': 'Next videos' }, '→')
+        const toggle = h('button', { type: 'button', class: 'showcase__control', 'aria-pressed': 'false' }, 'Pause')
+        const controls = h('div', { class: 'showcase__controls' }, back, toggle, next)
+        block.append(viewport, controls)
+        const cycle = () => original.getBoundingClientRect().width + parseFloat(getComputedStyle(track).columnGap || '0')
+        const measure = () => {
+          overflow = original.scrollWidth > viewport.clientWidth + 2
+          copy.hidden = !overflow || reduced()
+          controls.hidden = !overflow
+          toggle.hidden = reduced()
+          if (!overflow) { viewport.scrollLeft = 0; position = 0 }
+        }
+        const move = direction => { userUntil = performance.now() + 3500; viewport.scrollBy({ left: direction * Math.max(150, viewport.clientWidth * .65), behavior: reduced() ? 'instant' : 'smooth' }) }
+        back.addEventListener('click', () => move(-1)); next.addEventListener('click', () => move(1))
+        toggle.addEventListener('click', () => { paused = !paused; toggle.textContent = paused ? 'Resume' : 'Pause'; toggle.setAttribute('aria-pressed', String(paused)) })
+        viewport.addEventListener('pointerenter', () => { hovered = true }); viewport.addEventListener('pointerleave', () => { hovered = false })
+        viewport.addEventListener('touchstart', () => { userUntil = performance.now() + 5000 }, { passive: true })
+        viewport.addEventListener('wheel', () => { userUntil = performance.now() + 3000 }, { passive: true })
+        if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { visible = e.isIntersecting }, { threshold: .12 }).observe(viewport)
+        else visible = true
+        if ('ResizeObserver' in window) new ResizeObserver(measure).observe(viewport)
+        else window.addEventListener('resize', measure)
+        mq('(prefers-reduced-motion: reduce)').addEventListener?.('change', measure)
+        requestAnimationFrame(measure)
+        function tick(now) {
+          const dt = Math.min(now - (previous || now), 50); previous = now
+          if (visible && overflow && !reduced() && !hovered && !paused && !viewport.contains(document.activeElement) && !Player.isOpen && now > userUntil && !document.hidden) {
+            if (Math.abs(viewport.scrollLeft - position) > 2) position = viewport.scrollLeft
+            position += dt * (kind === 'short' ? .025 : .020)
+            const length = cycle()
+            if (position >= length) position -= length
+            viewport.scrollLeft = position
+          } else position = viewport.scrollLeft
+          requestAnimationFrame(tick)
+        }
+        requestAnimationFrame(tick)
       })
-      filters.append(ind)
-      draw(false)
-      requestAnimationFrame(moveInd)
-      window.addEventListener('resize', moveInd)
+      if (c.ctaText) wrap.append(h('p', { class: 'work__cta', ...reveal() }, c.ctaText, ' ', h('a', { class: 'link', ...linkAttrs(c.ctaHref) }, h('span', { class: 'u' }, c.ctaLabel), ' →')))
       return sec
     },
 

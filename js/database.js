@@ -97,6 +97,10 @@
     doc.sections.order = doc.sections.order.filter((k, i, a) => allSections.includes(k) && a.indexOf(k) === i)
     for (const k of allSections) if (!doc.sections.order.includes(k)) doc.sections.order.push(k)
     doc.projects = (doc.projects || []).map((p, i) => ({ highlights: [], tags: [], aspect: '9:16', order: i, ...p }))
+    doc.categories = doc.categories || []
+    for (const category of [{ id: 'short-form', name: 'Short-form' }, { id: 'long-form', name: 'Long-form' }]) {
+      if (!doc.categories.some(c => c.id === category.id)) doc.categories.push(category)
+    }
     return doc
   }
 

@@ -405,9 +405,10 @@
       { name: 'video', label: 'Showreel video', type: 'video', help: 'Horizontal 16:9 works best.' },
       { name: 'poster', label: 'Poster image (shown before playing)', type: 'image' },
     ] },
-    work: { title: 'Selected work', help: 'Texts around your portfolio. Projects are managed under Projects.', fields: [
+    work: { title: 'Video showcase', help: 'Short and long form rows. Projects are managed under Projects.', fields: [
       { name: 'eyebrow', label: 'Small label', type: 'text', max: 60 }, { name: 'title', label: 'Section title', type: 'text', max: 120, help: ACCENT },
-      { name: 'description', label: 'Description', type: 'textarea', rows: 2, max: 300 }, { name: 'allLabel', label: '“All” filter label', type: 'text', max: 30 },
+      { name: 'shortTitle', label: 'Short form heading', type: 'text', max: 120, help: ACCENT }, { name: 'longTitle', label: 'Long form heading', type: 'text', max: 120, help: ACCENT },
+      { name: 'description', label: 'Description', type: 'textarea', rows: 2, max: 300 },
       { name: 'ctaText', label: 'Line under the grid', type: 'text', max: 80 }, { name: 'ctaLabel', label: 'Link text', type: 'text', max: 40 }, { name: 'ctaHref', label: 'Link target', type: 'href' },
       { name: 'emptyText', label: 'Text when no projects are published', type: 'text', max: 120 },
     ] },
@@ -574,15 +575,15 @@
       const pTitle = h('p'), pMeta = h('p', { class: 'tiny' })
       const form = buildForm([
         { name: 'title', label: 'Project title', type: 'text', max: 140, required: true, placeholder: 'e.g. Founder story for a fitness coach' },
-        { name: 'category', label: 'Category', type: 'select', options: [{ value: '', label: 'No category' }, ...doc.categories.map(c => ({ value: c.id, label: c.name }))] },
+        { name: 'category', label: 'Category', type: 'select', help: 'Choose Short-form or Long-form for the matching row. Other categories use the video shape.', options: [{ value: '', label: 'No category' }, ...doc.categories.map(c => ({ value: c.id, label: c.name }))] },
         { name: 'duration', label: 'Duration', type: 'text', max: 8, placeholder: '0:45', help: 'Filled in from the video automatically.' },
         { name: 'aspect', label: 'Shape', type: 'select', options: [{ value: '9:16', label: 'Vertical 9:16' }, { value: '16:9', label: 'Horizontal 16:9' }, { value: '1:1', label: 'Square 1:1' }, { value: '4:5', label: 'Portrait 4:5' }] },
         { name: 'result', label: 'Result', type: 'text', max: 80, optional: true, placeholder: 'e.g. 120K views', help: 'Only real, provable results.' },
         { name: 'description', label: 'Description', type: 'textarea', rows: 3, max: 600, help: 'One or two sentences. Shown on the featured slot and in the player.' },
         { name: 'goal', label: 'The goal', type: 'textarea', rows: 2, max: 400, help: 'What the client needed (optional).' },
         { name: 'highlights', label: 'What I did', type: 'lines', max: 8, help: 'One point per line, e.g. “Hook rebuilt in the first 2 seconds”.' },
-        { name: 'featured', label: 'Featured project', type: 'toggle', help: 'Shown large at the top of your work. Only one project can be featured.' },
-        { name: 'showInHero', label: 'Show in the hero', type: 'toggle', help: 'Plays in the first screen (up to three projects).' },
+        { name: 'featured', label: 'Featured project (legacy)', type: 'toggle', help: 'The new showcase uses equal-sized cards; this setting no longer changes the layout.' },
+        { name: 'showInHero', label: 'Introduction / Hero only', type: 'toggle', help: 'Shows only in the hero, never in the Short or Long Form rows. Only one introduction is used.' },
       ], { ...p, featured: !!p.featured, showInHero: !!p.showInHero })
       const durInput = form.el.querySelector('[id^="f-duration"]')
       const aspectSel = form.el.querySelector('[id^="f-aspect"]')
@@ -617,6 +618,7 @@
         Object.assign(p, vals, { video, thumbnail, updatedAt: new Date().toISOString(), sample: false })
         if (publish !== null) p.published = publish
         if (p.featured) doc.projects.forEach(x => { if (x !== p) x.featured = false })
+        if (p.showInHero) doc.projects.forEach(x => { if (x !== p) x.showInHero = false })
         if (isNew) { p.createdAt = p.updatedAt; doc.projects.push(p) }
         await save(p.published ? 'Saved and published. It’s on your website (in this browser).' : 'Saved as a draft. Not shown on the website.')
         if (isNew) location.hash = `project/${p.id}`
@@ -791,7 +793,7 @@
         doc.categories = doc.categories.filter(x => x !== c); save('Category deleted.').then(render)
       } }, 'Delete'))))
     return h('aside', { class: 'panel stack editor__side' }, h('h2', { class: 'h2' }, 'Categories'),
-      h('p', { class: 'help' }, 'The filters above your work. Empty categories are hidden on the site.'), list,
+      h('p', { class: 'help' }, 'Short-form and Long-form route projects to their showcase rows. Other categories use the video shape.'), list,
       h('form', { class: 'row', style: 'flex-wrap:nowrap', onsubmit: e => {
         e.preventDefault(); const v = name.value.trim(); if (!v) return
         if (doc.categories.some(c => c.name.toLowerCase() === v.toLowerCase())) return toast('That category already exists.', true)
